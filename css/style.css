@@ -407,3 +407,15 @@ table.notes thead tr:nth-child(2) th{top:var(--h1,58px)}
 .pgrp{display:flex;align-items:baseline;gap:10px;font-size:15px;margin:4px 0 10px}
 .pgrp small{font-size:12.5px;color:var(--muted);font-weight:600}
 table.g.notes th.pstart,table.g.notes td.pstart{border-left:3px solid var(--line-strong,#b9c1d1)}
+
+/* saisie des notes : colonne et ligne de la case sélectionnée mises en valeur */
+table.g td.q.colsel,table.g td.q.rowsel{position:relative}
+table.g td.q.colsel::after,table.g td.q.rowsel::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--accent) 9%,transparent);pointer-events:none}
+table.g td.q.colsel{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}
+table.g td.q.rowsel{box-shadow:inset 0 2px 0 var(--accent),inset 0 -2px 0 var(--accent)}
+table.g td.q.sel{box-shadow:none}
+table.g td.q.sel::after{display:none}
+table.g thead th.colsel{background:var(--accent);color:#fff}
+table.g thead th.colsel small{color:rgba(255,255,255,.85)}
+table.g th.stk.rowsel{background:var(--accent);color:#fff}
+table.g th.stk.rowsel small{color:rgba(255,255,255,.85)}

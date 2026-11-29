@@ -101,6 +101,8 @@ export function Eval({ id, q }) {
     if (v === 'x') c += ' x'; else if (v === '-') c += ' dash'; else if (v === undefined) c += stats[s.id].absent ? ' absent' : ' blank';
     else if (v === item.q.max && v > 0) c += ' full'; else if (v === 0) c += ' zero';
     if (on) c += ' sel';
+    if (sel && (transposed ? sel.sid === s.id : sel.qid === item.q.id)) c += ' colsel';
+    if (sel && (transposed ? sel.qid === item.q.id : sel.sid === s.id)) c += ' rowsel';
     return html`<td key=${item.q.id} class=${c} onClick=${() => setSel({ sid: s.id, qid: item.q.id })}>${v === undefined ? '' : v === 'x' ? 'x' : v === '-' ? '–' : fmtNum(v)}</td>`;
   };
   const cell = (s, item) => {
@@ -146,15 +148,15 @@ export function Eval({ id, q }) {
       ${!transposed ? html`
         <thead><tr><th class="stk" rowspan="2">Élève</th>
           ${ev.exercises.map(ex => html`<th colspan=${exSpan(ex)}>${ex.title}</th>`)}<th colspan="3">Note</th></tr>
-          <tr>${items.map(it => html`<th class=${it.kind === 'q' ? '' : 'tot'}>${head(it)}</th>`)}</tr></thead>
-        <tbody>${studs.map(s => html`<tr key=${s.id}><th class="stk">${lab[s.id]}</th>${items.map(it => cell(s, it))}</tr>`)}</tbody>
+          <tr>${items.map(it => html`<th class=${it.kind === 'q' ? (sel && sel.qid === it.q.id ? 'colsel' : '') : 'tot'}>${head(it)}</th>`)}</tr></thead>
+        <tbody>${studs.map(s => html`<tr key=${s.id}><th class=${'stk' + (sel && sel.sid === s.id ? ' rowsel' : '')}>${lab[s.id]}</th>${items.map(it => cell(s, it))}</tr>`)}</tbody>
         <tfoot><tr><th class="stk">Moyenne / réussite</th>${items.map(it => html`<td>${foot(it)}</td>`)}</tr></tfoot>`
       : html`
-        <thead><tr><th class="stk"></th>${studs.map(s => html`<th style="height:42px;padding:2px 4px;overflow:hidden;text-overflow:ellipsis">${lab[s.id]}</th>`)}<th class="tot">Moy.</th></tr></thead>
+        <thead><tr><th class="stk"></th>${studs.map(s => html`<th class=${sel && sel.sid === s.id ? 'colsel' : ''} style="height:42px;padding:2px 4px;overflow:hidden;text-overflow:ellipsis">${lab[s.id]}</th>`)}<th class="tot">Moy.</th></tr></thead>
         <tbody>${items.map((it, i) => {
           const first = it.kind === 'q' && (i === 0 || items[i - 1].kind === 'tot');
           return html`${first ? html`<tr><th class="stk" colspan=${studs.length + 2} style="background:var(--accent-soft);color:var(--accent)">${it.ex.title}</th></tr>` : null}
-            <tr key=${it.kind + (it.q ? it.q.id : it.ex ? it.ex.id : it.c || '')}><th class="stk">${it.kind === 'q' ? html`${it.q.label} <small class="muted">/${fmtNum(it.q.max)}</small>` : it.kind === 'comp' ? it.c : it.kind === 'adj' ? 'Bonus / malus' : head(it)}</th>
+            <tr key=${it.kind + (it.q ? it.q.id : it.ex ? it.ex.id : it.c || '')}><th class=${'stk' + (it.kind === 'q' && sel && sel.qid === it.q.id ? ' rowsel' : '')}>${it.kind === 'q' ? html`${it.q.label} <small class="muted">/${fmtNum(it.q.max)}</small>` : it.kind === 'comp' ? it.c : it.kind === 'adj' ? 'Bonus / malus' : head(it)}</th>
               ${studs.map(s => cell(s, it))}<td class="tot">${foot(it)}</td></tr>`;
         })}</tbody>`}
     </table></div>
