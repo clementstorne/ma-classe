@@ -408,14 +408,12 @@ table.notes thead tr:nth-child(2) th{top:var(--h1,58px)}
 .pgrp small{font-size:12.5px;color:var(--muted);font-weight:600}
 table.g.notes th.pstart,table.g.notes td.pstart{border-left:3px solid var(--line-strong,#b9c1d1)}
 
-/* saisie des notes : colonne et ligne de la case sélectionnée mises en valeur */
+/* saisie des notes : colonne et ligne de la case sélectionnée mises en valeur, aux couleurs de la classe */
 table.g td.q.colsel,table.g td.q.rowsel{position:relative}
-table.g td.q.colsel::after,table.g td.q.rowsel::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--accent) 9%,transparent);pointer-events:none}
-table.g td.q.colsel{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}
-table.g td.q.rowsel{box-shadow:inset 0 2px 0 var(--accent),inset 0 -2px 0 var(--accent)}
-table.g td.q.sel{box-shadow:none}
+table.g td.q.colsel::after,table.g td.q.rowsel::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--cc,var(--accent)) 8%,transparent);pointer-events:none}
+table.g td.q.colsel{box-shadow:inset 1px 0 0 color-mix(in srgb,var(--cc,var(--accent)) 55%,transparent),inset -1px 0 0 color-mix(in srgb,var(--cc,var(--accent)) 55%,transparent)}
+table.g td.q.rowsel{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--cc,var(--accent)) 55%,transparent),inset 0 -1px 0 color-mix(in srgb,var(--cc,var(--accent)) 55%,transparent)}
+table.g td.q.sel{outline-color:var(--cc,var(--accent));background:color-mix(in srgb,var(--cc,var(--accent)) 16%,var(--card));box-shadow:none}
 table.g td.q.sel::after{display:none}
-table.g thead th.colsel{background:var(--accent);color:#fff}
-table.g thead th.colsel small{color:rgba(255,255,255,.85)}
-table.g th.stk.rowsel{background:var(--accent);color:#fff}
-table.g th.stk.rowsel small{color:rgba(255,255,255,.85)}
+table.g thead th.colsel,table.g th.stk.rowsel{background:color-mix(in srgb,var(--cc,var(--accent)) 26%,var(--card));color:var(--ink);box-shadow:inset 0 -3px 0 var(--cc,var(--accent))}
+table.g th.stk.rowsel{box-shadow:inset -3px 0 0 var(--cc,var(--accent))}

@@ -2,7 +2,7 @@ import { html, useState, useEffect, useRef } from '../../vendor/preact-htm.js';
 import { useStore, mutate, classById, studentsOf, groupsOf, etabOf } from '../store.js';
 import { Modal, Field, Empty, toast } from './common.js';
 import { studentStats, questionAverage, evalAverage } from '../logic.js';
-import { fmtNum, parseScore, uid, displayName, seatLabels } from '../util.js';
+import { fmtNum, parseScore, uid, displayName, seatLabels, classColor } from '../util.js';
 import { go } from '../router.js';
 
 const f1 = n => (n == null ? '' : (Math.round(n * 10) / 10).toString().replace('.', ','));
@@ -143,7 +143,7 @@ export function Eval({ id, q }) {
       <button class="btn small" onClick=${() => setBilan(true)}>Bilan des compétences</button>
       <button class="btn small" onClick=${() => setStruct(true)}>✎ Barème et compétences</button>
       <button class="btn small" onClick=${() => setMeta(true)}>⚙</button></div>
-    <div class="gridwrap"><table class="g" style=${{ width: (FIRST_W + (transposed ? studs.length + 1 : items.length) * COL_W) + 'px' }}>
+    <div class="gridwrap"><table class="g" style=${{ width: (FIRST_W + (transposed ? studs.length + 1 : items.length) * COL_W) + 'px', '--cc': classColor(cls) }}>
       <colgroup><col style=${{ width: FIRST_W + 'px' }} />${Array.from({ length: transposed ? studs.length + 1 : items.length }, () => html`<col style=${{ width: COL_W + 'px' }} />`)}</colgroup>
       ${!transposed ? html`
         <thead><tr><th class="stk" rowspan="2">Élève</th>
