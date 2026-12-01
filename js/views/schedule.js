@@ -49,7 +49,9 @@ export function Schedule() {
   const nd = hasSat ? 6 : 5;
   const dates = dates6.slice(0, nd);
   const byDate = Object.fromEntries(dates.map(dt => [dt, occOn(dt)]));
-  const mins = dates.flatMap(dt => byDate[dt].flatMap(o => [toMin(o.start), toMin(o.end)]));
+  const councilsOn = date => d.classes.flatMap(c => Object.values(c.councils || {}).filter(k => k.date === date).map(k => ({ cls: c, start: k.start || '', end: k.start ? fromMin(toMin(k.start) + 60) : '' })));
+  const councils = Object.fromEntries(dates.map(dt => [dt, councilsOn(dt)]));
+  const mins = dates.flatMap(dt => [...byDate[dt], ...councils[dt].filter(k => k.start)].flatMap(o => [toMin(o.start), toMin(o.end)]));
   const gStart = Math.floor(Math.min(8 * 60, ...mins) / 60) * 60;
   const gEnd = Math.ceil(Math.max(17 * 60, ...mins) / 60) * 60;
   const PPM = boxH ? Math.min(PPM_MAX, Math.max(0.45, (boxH - 62) / (gEnd - gStart))) : 1.05;
@@ -164,11 +166,12 @@ export function Schedule() {
     </div>
     <div class="weekbox" ref=${boxRef}><div class=${'week' + (edit ? ' edit' : '')} style=${{ '--nd': nd }}>
       <div class="dh"></div>
-      ${dates.map((date, i) => { const hol = holidayOn(d, date); return html`<div class=${'dh' + (date === today ? ' today' : '')}>${DAYS[i]}<small>${fromISO(date).getDate()}/${fromISO(date).getMonth() + 1}</small>${hol ? html`<small class="hol">${hol.name}</small>` : null}</div>`; })}
+      ${dates.map((date, i) => { const hol = holidayOn(d, date); return html`<div class=${'dh' + (date === today ? ' today' : '')}>${DAYS[i]}<small>${fromISO(date).getDate()}/${fromISO(date).getMonth() + 1}</small>${hol ? html`<small class="hol">${hol.name}</small>` : null}${councils[date].filter(k => !k.start).map(k => html`<small class="hol">Conseil ${k.cls.name}</small>`)}</div>`; })}
       <div class="gut" style=${{ height: height + 'px' }}>${hours.map(m => html`<span style=${{ top: (m - gStart) * PPM + 'px' }}>${m / 60}h</span>`)}</div>
       ${dates.map(date => html`<div class=${'dc' + (date === today ? ' today' : '') + (holidayOn(d, date) ? ' off' : '')} style=${{ height: height + 'px' }} onClick=${e => clickColumn(e, date)}>
         ${hours.map(m => html`<div class="hl" style=${{ top: (m - gStart) * PPM + 'px' }}></div>`)}
         ${date === today && nowMin >= gStart && nowMin <= gEnd ? html`<div class="now" style=${{ top: (nowMin - gStart) * PPM + 'px' }}></div>` : null}
+        ${councils[date].filter(k => k.start).map(k => { const bg = classColor(k.cls); return html`<div class="slot council" key=${'c' + k.cls.id} style=${{ background: bg, color: textOn(bg), top: (toMin(k.start) - gStart) * PPM + 'px', height: 60 * PPM - 2 + 'px' }}><b>${k.cls.name}</b><span>${k.start}–${k.end}</span><span class="dsb">Conseil</span></div>`; })}
         ${byDate[date].map(o => {
           const se = d.sessions[sessionKey(o.classId, date, o.id)];
           const c = classById(d, o.classId), room = roomById(d, o.roomId);

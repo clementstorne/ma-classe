@@ -68,7 +68,7 @@ export function ClassFolder({ id, tab, q }) {
       for (const k of Object.keys(dd.sessions)) if (dd.sessions[k].classId === id) delete dd.sessions[k];
       for (const k of Object.keys(dd.plans)) if (k.startsWith(id + '|')) delete dd.plans[k];
     }); setEdit(null); go('/classes'); return; }
-    mutate(dd => Object.assign(dd.classes.find(c => c.id === id), { name: edit.name.trim() || cls.name, etabId: edit.etabId, color: edit.color, level: edit.level || '', kinds: edit.kinds, defKind: edit.defKind && edit.kinds.includes(edit.defKind) ? edit.defKind : '', projetColor: edit.projetColor }));
+    mutate(dd => Object.assign(dd.classes.find(c => c.id === id), { name: edit.name.trim() || cls.name, etabId: edit.etabId, color: edit.color, level: edit.level || '', kinds: edit.kinds, defKind: edit.defKind && edit.kinds.includes(edit.defKind) ? edit.defKind : '', projetColor: edit.projetColor, councils: Object.fromEntries(Object.entries(edit.councils || {}).filter(([pid, c]) => c.date && (d.etabs.find(e => e.id === edit.etabId)?.periods || []).some(p => p.id === pid))) }));
     setEdit(null);
   }
   function newStudent() {
@@ -79,8 +79,8 @@ export function ClassFolder({ id, tab, q }) {
 
   return html`<div class=${'page' + (tab === 'suivi' || tab === 'notes' ? ' fitcol' : '')}>
     <div class="page-head"><span class="dot" style=${{ background: classColor(cls) }}></span><h1>${cls.name}</h1>
-      <span class="sub">${studs.length} élèves · ${etabOf(d, cls).name}</span><span class="grow"></span>
-      <button class="btn small" onClick=${() => setEdit({ name: cls.name, etabId: cls.etabId, color: classColor(cls), level: cls.level || '', kinds: kindsOf(cls), defKind: cls.defKind || '', projetColor: cls.projetColor || PROJET_COLOR })}>${Ico('gear')} Paramètres</button></div>
+      <span class="sub">${studs.length} élèves · ${etabOf(d, cls).name}${councilLabel(d, cls) ? ' · ' + councilLabel(d, cls) : ''}</span><span class="grow"></span>
+      <button class="btn small" onClick=${() => setEdit({ name: cls.name, etabId: cls.etabId, color: classColor(cls), level: cls.level || '', kinds: kindsOf(cls), defKind: cls.defKind || '', projetColor: cls.projetColor || PROJET_COLOR, councils: { ...(cls.councils || {}) } })}>${Ico('gear')} Paramètres</button></div>
     ${q.date ? html`<div class="banner"><div class="grow"><b>Séance du ${fmtDateLong(q.date)}</b>
         <div class="muted">${slot ? slot.start + '–' + slot.end : ''}${slot && slot.group ? ' · groupe ' + slot.group : ''}${room ? ' · ' + room.name : ''}${se && se.validated ? ' · appel fait ✓' : ''}</div></div>
       <button class="btn primary" onClick=${() => go(apLink(q.date, q.slot))}>${se && se.validated ? 'Revoir l\'appel' : 'Faire l\'appel' + (slot && slot.group ? ' · ' + slot.group : '')}</button>
@@ -106,8 +106,16 @@ export function ClassFolder({ id, tab, q }) {
       <${Field} label="Couleur de la classe"><${ColorPicker} value=${edit.color} onChange=${c => setEdit({ ...edit, color: c })} /><//>
       <${Field} label="Types de séance"><div class="row" style="gap:8px">${Object.keys(KINDS).map(k => html`<button key=${k} class=${'btn' + (edit.kinds.includes(k) ? ' primary' : '')} onClick=${() => setEdit({ ...edit, kinds: edit.kinds.includes(k) ? edit.kinds.filter(x => x !== k) : Object.keys(KINDS).filter(x => x === k || edit.kinds.includes(x)) })}>${KINDS[k]}</button>`)}</div><//>
       ${edit.kinds.length ? html`<${Field} label="Type par défaut des séances"><select value=${edit.kinds.includes(edit.defKind) ? edit.defKind : ''} onChange=${e => setEdit({ ...edit, defKind: e.target.value })}><option value="">Aucun (cours ordinaire)</option>${edit.kinds.map(k => html`<option value=${k}>${KINDS[k]}</option>`)}</select><//>` : null}
+      ${(d.etabs.find(e => e.id === edit.etabId)?.periods || []).map(p => { const c = (edit.councils || {})[p.id] || { date: '', start: '' }; const set = v => setEdit({ ...edit, councils: { ...(edit.councils || {}), [p.id]: { ...c, ...v } } });
+        return html`<${Field} key=${p.id} label=${'Conseil de classe · ' + p.name}><div class="row" style="gap:8px"><input type="date" style="flex:1;min-width:0" value=${c.date} onInput=${e => set({ date: e.target.value })} /><input type="time" style="flex:1;min-width:0" value=${c.start} onInput=${e => set({ start: e.target.value })} />${c.date ? html`<button class="btn small" onClick=${() => set({ date: '', start: '' })}>Effacer</button>` : null}</div><//>`; })}
       ${edit.kinds.includes('projet') ? html`<${Field} label="Couleur des séances Projet"><${ColorPicker} value=${edit.projetColor} onChange=${c => setEdit({ ...edit, projetColor: c })} /><//>` : null}<//>` : null}
   </div>`;
+}
+
+function councilLabel(d, cls) {
+  const t = todayISO();
+  const l = Object.values(cls.councils || {}).filter(c => c.date && c.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
+  return l ? 'Conseil ' + fmtDateShort(l.date) + (l.start ? ' · ' + l.start.replace(':', 'h') : '') : '';
 }
 
 function Suivi({ cls, studs, onOpen, initial }) {
