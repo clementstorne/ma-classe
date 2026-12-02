@@ -417,3 +417,11 @@ table.g td.q.sel{outline-color:var(--cc,var(--accent));background:color-mix(in s
 table.g td.q.sel::after{display:none}
 table.g thead th.colsel,table.g th.stk.rowsel{background:color-mix(in srgb,var(--cc,var(--accent)) 26%,var(--card));color:var(--ink);box-shadow:inset 0 -3px 0 var(--cc,var(--accent))}
 table.g th.stk.rowsel{box-shadow:inset -3px 0 0 var(--cc,var(--accent))}
+
+table.g tbody .stk{z-index:1}
+table.g thead th{z-index:4} table.g thead .stk{z-index:5}
+table.g tfoot td,table.g tfoot th{z-index:4} table.g tfoot .stk{z-index:5}
+table.g th.exh{overflow:visible;text-align:left;padding:0 10px}
+table.g th.exh span{position:sticky;display:inline-block}
+table.g tbody th.exr{position:static;overflow:visible;text-align:left;padding:0 10px;background:var(--accent-soft);color:var(--accent)}
+table.g th.exr span{position:sticky;left:10px;display:inline-block}
