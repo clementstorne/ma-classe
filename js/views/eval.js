@@ -18,6 +18,8 @@ export function Eval({ id, q }) {
   const [bilan, setBilan] = useState(false);
   const [transposed, setTransposed] = useState(() => { try { return localStorage.getItem('transposed') === '1'; } catch { return false; } });
   const [printing, setPrinting] = useState(false);
+  const [pick, setPick] = useState(false);
+  const [pgroup, setPgroup] = useState('');
   useEffect(() => {
     if (!printing) return;
     const done = () => setPrinting(false);
@@ -149,10 +151,11 @@ export function Eval({ id, q }) {
         <option value="student">Saisie par question</option><option value="question">Saisie par élève</option><option value="exercise">Saisie par exercice</option></select>
       <button class="btn small" onClick=${() => { const v = !transposed; setTransposed(v); try { localStorage.setItem('transposed', v ? '1' : '0'); } catch { /* */ } }}>⇄ ${transposed ? 'Élèves en lignes' : 'Élèves en colonnes'}</button>
       <button class="btn small" onClick=${() => setBilan(true)}>Bilan des compétences</button>
-      <button class="btn small" onClick=${() => setPrinting(true)}>Exporter en PDF</button>
+      <button class="btn small" onClick=${() => { if (groupsOf(cls).length) setPick(true); else { setPgroup(''); setPrinting(true); } }}>Exporter en PDF</button>
       <button class="btn small" onClick=${() => setStruct(true)}>✎ Barème et compétences</button>
       <button class="btn small" onClick=${() => setMeta(true)}>⚙</button></div>
-    ${printing ? html`<${PrintEval} ev=${ev} cls=${cls} studs=${studs} stats=${stats} maxTotal=${maxTotal} />` : null}
+    ${pick ? html`<${Modal} title="Exporter en PDF" onClose=${() => setPick(false)}><div class="col" style="gap:8px">${['', ...groupsOf(cls)].map(g => html`<button class="btn" key=${g} onClick=${() => { setPgroup(g); setPick(false); setPrinting(true); }}>${g || 'Toute la classe'}</button>`)}</div><//>` : null}
+    ${printing ? html`<${PrintEval} ev=${ev} cls=${cls} studs=${pgroup ? studs.filter(x => x.group === pgroup) : studs} stats=${stats} maxTotal=${maxTotal} group=${pgroup} />` : null}
     <div class="gridwrap"><table class="g" style=${{ width: (FIRST_W + (transposed ? studs.length + 1 : items.length) * COL_W) + 'px', '--cc': classColor(cls) }}>
       <colgroup><col style=${{ width: FIRST_W + 'px' }} />${Array.from({ length: transposed ? studs.length + 1 : items.length }, () => html`<col style=${{ width: COL_W + 'px' }} />`)}</colgroup>
       ${!transposed ? html`
@@ -233,7 +236,7 @@ function Bilan({ ev, studs, lab, stats, comps, onClose }) {
 }
 
 /* Export PDF (impression) : une ligne par élève, le détail des points par question, regroupé par exercice. */
-function PrintEval({ ev, cls, studs, stats, maxTotal }) {
+function PrintEval({ ev, cls, studs, stats, maxTotal, group }) {
   const f = n => (n == null ? '' : (Math.round(n * 100) / 100).toString().replace('.', ','));
   const graded = studs.map(s => stats[s.id]).filter(x => x.entered && !x.absent);
   const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
@@ -242,9 +245,9 @@ function PrintEval({ ev, cls, studs, stats, maxTotal }) {
   const col = classColor(cls);
   const ids = studs.map(s => s.id);
   const date = ev.date ? fromISO(ev.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  const cell = (sid, q) => { const v = (ev.scores[sid] || {})[q.id]; return v === 'x' ? html`<b class="dash">–</b>` : typeof v === 'number' ? f(v) : ''; };
+  const cell = (sid, q) => { const v = (ev.scores[sid] || {})[q.id]; return v === '-' ? html`<b class="dash">–</b>` : v === 'x' ? 'x' : typeof v === 'number' ? f(v) : ''; };
   return html`<div class="print-area pe"><style>@media print{@page{size:A4 landscape;margin:0}}</style>
-    <h2 style=${{ borderColor: col }}>${ev.name}<small>${cls.name}${date ? ' · ' + date : ''}${avg == null ? '' : ' · moyenne ' + f(avg)} · barème ${fmtNum(maxTotal)}</small></h2>
+    <h2 style=${{ borderColor: col }}>${ev.name}<small>${cls.name}${group ? ' · ' + group : ''}${date ? ' · ' + date : ''}${avg == null ? '' : ' · moyenne ' + f(avg)} · barème ${fmtNum(maxTotal)}</small></h2>
     <table class="pet">
       <thead><tr><th rowspan="2" class="nm">Élève</th>${ev.exercises.map(ex => html`<th key=${ex.id} colspan=${ex.questions.length + 1}>${ex.title}</th>`)}${anyAdj ? html`<th rowspan="2">±</th>` : null}<th rowspan="2">Note</th></tr>
         <tr>${ev.exercises.map(ex => [...ex.questions.map(q => html`<th key=${q.id} class="q">${q.label}<small>/${fmtNum(q.max)}</small></th>`), html`<th key=${'t' + ex.id} class="t">Total</th>`])}</tr></thead>
