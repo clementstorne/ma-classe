@@ -425,3 +425,19 @@ table.g th.exh{overflow:visible;text-align:left;padding:0 10px}
 table.g th.exh span{position:sticky;display:inline-block}
 table.g tbody th.exr{position:static;overflow:visible;text-align:left;padding:0 10px;background:var(--accent-soft);color:var(--accent)}
 table.g th.exr span{position:sticky;left:10px;display:inline-block}
+
+@media print{
+  .print-area.pe{padding:8mm 10mm;font-family:inherit;color:#1b2333}
+  .pe h2{font-size:14px;margin:0 0 6px;padding-bottom:4px;border-bottom:3px solid}
+  .pe h2 small{font-size:10px;font-weight:500;color:#556;margin-left:10px}
+  table.pet{width:100%;border-collapse:collapse;font-size:10px;table-layout:auto}
+  .pet th,.pet td{border:1px solid #bcc;padding:2.5px 3px;text-align:center;white-space:nowrap;line-height:1.25}
+  .pet thead th{background:#eef0f6;font-weight:700}
+  .pet th.q{font-weight:600}.pet th.q small{display:block;font-weight:400;font-size:8px;color:#556}
+  .pet th.nm{text-align:left;font-weight:600;background:#fff}
+  .pet thead th.nm{background:#eef0f6}
+  .pet td.t,.pet th.t{background:#f3f4f8;font-weight:700}
+  .pet tfoot th,.pet tfoot td{background:#eef0f6;font-weight:700}
+  .pet tr{break-inside:avoid}
+  .pet thead{display:table-header-group}
+}

@@ -2,7 +2,7 @@ import { html, useState, useEffect, useRef } from '../../vendor/preact-htm.js';
 import { useStore, mutate, classById, studentsOf, groupsOf, etabOf } from '../store.js';
 import { Modal, Field, Empty, toast } from './common.js';
 import { studentStats, questionAverage, evalAverage } from '../logic.js';
-import { fmtNum, parseScore, uid, displayName, seatLabels, classColor } from '../util.js';
+import { fmtNum, parseScore, uid, displayName, seatLabels, classColor, fromISO } from '../util.js';
 import { go } from '../router.js';
 
 const f1 = n => (n == null ? '' : (Math.round(n * 10) / 10).toString().replace('.', ','));
@@ -17,6 +17,14 @@ export function Eval({ id, q }) {
   const [bad, setBad] = useState(false);
   const [bilan, setBilan] = useState(false);
   const [transposed, setTransposed] = useState(() => { try { return localStorage.getItem('transposed') === '1'; } catch { return false; } });
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    if (!printing) return;
+    const done = () => setPrinting(false);
+    window.addEventListener('afterprint', done);
+    const t = setTimeout(() => window.print(), 200);
+    return () => { clearTimeout(t); window.removeEventListener('afterprint', done); };
+  }, [printing]);
   const inp = useRef();
   const cls = ev && classById(d, ev.classId);
 
@@ -141,8 +149,10 @@ export function Eval({ id, q }) {
         <option value="student">Saisie par question</option><option value="question">Saisie par élève</option><option value="exercise">Saisie par exercice</option></select>
       <button class="btn small" onClick=${() => { const v = !transposed; setTransposed(v); try { localStorage.setItem('transposed', v ? '1' : '0'); } catch { /* */ } }}>⇄ ${transposed ? 'Élèves en lignes' : 'Élèves en colonnes'}</button>
       <button class="btn small" onClick=${() => setBilan(true)}>Bilan des compétences</button>
+      <button class="btn small" onClick=${() => setPrinting(true)}>Exporter en PDF</button>
       <button class="btn small" onClick=${() => setStruct(true)}>✎ Barème et compétences</button>
       <button class="btn small" onClick=${() => setMeta(true)}>⚙</button></div>
+    ${printing ? html`<${PrintEval} ev=${ev} cls=${cls} studs=${studs} stats=${stats} avg=${avg} maxTotal=${maxTotal} />` : null}
     <div class="gridwrap"><table class="g" style=${{ width: (FIRST_W + (transposed ? studs.length + 1 : items.length) * COL_W) + 'px', '--cc': classColor(cls) }}>
       <colgroup><col style=${{ width: FIRST_W + 'px' }} />${Array.from({ length: transposed ? studs.length + 1 : items.length }, () => html`<col style=${{ width: COL_W + 'px' }} />`)}</colgroup>
       ${!transposed ? html`
@@ -220,4 +230,26 @@ function Bilan({ ev, studs, lab, stats, comps, onClose }) {
       <thead><tr><th class="stk">Élève</th>${comps.map(c => html`<th>${c}</th>`)}</tr></thead>
       <tbody>${studs.map(s => html`<tr key=${s.id}><th class="stk">${lab[s.id]}</th>${comps.map(c => { const lv = stats[s.id].levels[c]; return html`<td>${lv ? html`<i class=${'lvc lv-' + lv}>${lv}</i>` : null}</td>`; })}</tr>`)}</tbody>
     </table></div>`}<//>`;
+}
+
+/* Export PDF (impression) : une ligne par élève, le détail des points par question, regroupé par exercice. */
+function PrintEval({ ev, cls, studs, stats, avg, maxTotal }) {
+  const f = n => (n == null ? '' : (Math.round(n * 100) / 100).toString().replace('.', ','));
+  const anyAdj = studs.some(s => stats[s.id].adj);
+  const col = classColor(cls);
+  const ids = studs.map(s => s.id);
+  const date = ev.date ? fromISO(ev.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const cell = (sid, q) => { const v = (ev.scores[sid] || {})[q.id]; return v === 'x' ? '–' : typeof v === 'number' ? f(v) : ''; };
+  return html`<div class="print-area pe"><style>@media print{@page{size:A4 landscape;margin:0}}</style>
+    <h2 style=${{ borderColor: col }}>${ev.name}<small>${cls.name}${date ? ' · ' + date : ''}${avg == null ? '' : ' · moyenne ' + f(avg)} · barème ${fmtNum(maxTotal)}</small></h2>
+    <table class="pet">
+      <thead><tr><th rowspan="2" class="nm">Élève</th>${ev.exercises.map(ex => html`<th key=${ex.id} colspan=${ex.questions.length + 1}>${ex.title}</th>`)}${anyAdj ? html`<th rowspan="2">±</th>` : null}<th rowspan="2">Points</th><th rowspan="2">Note</th></tr>
+        <tr>${ev.exercises.map(ex => [...ex.questions.map(q => html`<th key=${q.id} class="q">${q.label}<small>/${fmtNum(q.max)}</small></th>`), html`<th key=${'t' + ex.id} class="t">Total</th>`])}</tr></thead>
+      <tbody>${studs.map(s => { const st = stats[s.id]; return html`<tr key=${s.id}><th class="nm">${displayName(s)}</th>
+        ${ev.exercises.map(ex => [...ex.questions.map(q => html`<td key=${q.id}>${st.absent ? '' : cell(s.id, q)}</td>`), html`<td key=${'t' + ex.id} class="t">${st.absent || !st.entered ? '' : f(st.perEx[ex.id].total)}</td>`])}
+        ${anyAdj ? html`<td>${st.adj ? (st.adj > 0 ? '+' : '') + f(st.adj) : ''}</td>` : null}
+        <td class="t">${st.absent ? 'Abs' : st.entered ? f(st.final) + '/' + f(st.max) : ''}</td>
+        <td class="t">${st.absent ? 'Abs' : st.note == null ? '' : f(Math.round(st.note * 10) / 10) + (st.noteMax === 20 && st.max !== 20 ? '/20' : '')}</td></tr>`; })}</tbody>
+      <tfoot><tr><th class="nm">Moyenne</th>${ev.exercises.map(ex => [...ex.questions.map(q => { const a = questionAverage(ev, q, ids); return html`<td key=${q.id}>${a ? f(a.avg) : ''}</td>`; }), html`<td key=${'t' + ex.id} class="t"></td>`])}${anyAdj ? html`<td></td>` : null}<td></td><td class="t">${f(avg)}</td></tr></tfoot>
+    </table></div>`;
 }
