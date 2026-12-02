@@ -417,5 +417,3 @@ table.g td.q.sel{outline-color:var(--cc,var(--accent));background:color-mix(in s
 table.g td.q.sel::after{display:none}
 table.g thead th.colsel,table.g th.stk.rowsel{background:color-mix(in srgb,var(--cc,var(--accent)) 26%,var(--card));color:var(--ink);box-shadow:inset 0 -3px 0 var(--cc,var(--accent))}
 table.g th.stk.rowsel{box-shadow:inset -3px 0 0 var(--cc,var(--accent))}
-
-.slot.council{cursor:default;border:2px dashed rgba(255,255,255,.7);box-shadow:none}
