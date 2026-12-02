@@ -441,3 +441,4 @@ table.g th.exr span{position:sticky;left:10px;display:inline-block}
   .pet tr{break-inside:avoid}
   .pet thead{display:table-header-group}
 }
+@media print{.pet .dash{font-size:13px;line-height:1;color:#000}}

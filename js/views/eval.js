@@ -152,7 +152,7 @@ export function Eval({ id, q }) {
       <button class="btn small" onClick=${() => setPrinting(true)}>Exporter en PDF</button>
       <button class="btn small" onClick=${() => setStruct(true)}>✎ Barème et compétences</button>
       <button class="btn small" onClick=${() => setMeta(true)}>⚙</button></div>
-    ${printing ? html`<${PrintEval} ev=${ev} cls=${cls} studs=${studs} stats=${stats} avg=${avg} maxTotal=${maxTotal} />` : null}
+    ${printing ? html`<${PrintEval} ev=${ev} cls=${cls} studs=${studs} stats=${stats} maxTotal=${maxTotal} />` : null}
     <div class="gridwrap"><table class="g" style=${{ width: (FIRST_W + (transposed ? studs.length + 1 : items.length) * COL_W) + 'px', '--cc': classColor(cls) }}>
       <colgroup><col style=${{ width: FIRST_W + 'px' }} />${Array.from({ length: transposed ? studs.length + 1 : items.length }, () => html`<col style=${{ width: COL_W + 'px' }} />`)}</colgroup>
       ${!transposed ? html`
@@ -233,23 +233,25 @@ function Bilan({ ev, studs, lab, stats, comps, onClose }) {
 }
 
 /* Export PDF (impression) : une ligne par élève, le détail des points par question, regroupé par exercice. */
-function PrintEval({ ev, cls, studs, stats, avg, maxTotal }) {
+function PrintEval({ ev, cls, studs, stats, maxTotal }) {
   const f = n => (n == null ? '' : (Math.round(n * 100) / 100).toString().replace('.', ','));
+  const graded = studs.map(s => stats[s.id]).filter(x => x.entered && !x.absent);
+  const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const avg = mean(graded.map(x => x.final));
   const anyAdj = studs.some(s => stats[s.id].adj);
   const col = classColor(cls);
   const ids = studs.map(s => s.id);
   const date = ev.date ? fromISO(ev.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  const cell = (sid, q) => { const v = (ev.scores[sid] || {})[q.id]; return v === 'x' ? '–' : typeof v === 'number' ? f(v) : ''; };
+  const cell = (sid, q) => { const v = (ev.scores[sid] || {})[q.id]; return v === 'x' ? html`<b class="dash">–</b>` : typeof v === 'number' ? f(v) : ''; };
   return html`<div class="print-area pe"><style>@media print{@page{size:A4 landscape;margin:0}}</style>
     <h2 style=${{ borderColor: col }}>${ev.name}<small>${cls.name}${date ? ' · ' + date : ''}${avg == null ? '' : ' · moyenne ' + f(avg)} · barème ${fmtNum(maxTotal)}</small></h2>
     <table class="pet">
-      <thead><tr><th rowspan="2" class="nm">Élève</th>${ev.exercises.map(ex => html`<th key=${ex.id} colspan=${ex.questions.length + 1}>${ex.title}</th>`)}${anyAdj ? html`<th rowspan="2">±</th>` : null}<th rowspan="2">Points</th><th rowspan="2">Note</th></tr>
+      <thead><tr><th rowspan="2" class="nm">Élève</th>${ev.exercises.map(ex => html`<th key=${ex.id} colspan=${ex.questions.length + 1}>${ex.title}</th>`)}${anyAdj ? html`<th rowspan="2">±</th>` : null}<th rowspan="2">Note</th></tr>
         <tr>${ev.exercises.map(ex => [...ex.questions.map(q => html`<th key=${q.id} class="q">${q.label}<small>/${fmtNum(q.max)}</small></th>`), html`<th key=${'t' + ex.id} class="t">Total</th>`])}</tr></thead>
       <tbody>${studs.map(s => { const st = stats[s.id]; return html`<tr key=${s.id}><th class="nm">${displayName(s)}</th>
         ${ev.exercises.map(ex => [...ex.questions.map(q => html`<td key=${q.id}>${st.absent ? '' : cell(s.id, q)}</td>`), html`<td key=${'t' + ex.id} class="t">${st.absent || !st.entered ? '' : f(st.perEx[ex.id].total)}</td>`])}
         ${anyAdj ? html`<td>${st.adj ? (st.adj > 0 ? '+' : '') + f(st.adj) : ''}</td>` : null}
-        <td class="t">${st.absent ? 'Abs' : st.entered ? f(st.final) + '/' + f(st.max) : ''}</td>
-        <td class="t">${st.absent ? 'Abs' : st.note == null ? '' : f(Math.round(st.note * 10) / 10) + (st.noteMax === 20 && st.max !== 20 ? '/20' : '')}</td></tr>`; })}</tbody>
-      <tfoot><tr><th class="nm">Moyenne</th>${ev.exercises.map(ex => [...ex.questions.map(q => { const a = questionAverage(ev, q, ids); return html`<td key=${q.id}>${a ? f(a.avg) : ''}</td>`; }), html`<td key=${'t' + ex.id} class="t"></td>`])}${anyAdj ? html`<td></td>` : null}<td></td><td class="t">${f(avg)}</td></tr></tfoot>
+        <td class="t">${st.absent ? 'Abs' : st.entered ? f(st.final) + '/' + f(st.max) : ''}</td></tr>`; })}</tbody>
+      <tfoot><tr><th class="nm">Moyenne</th>${ev.exercises.map(ex => [...ex.questions.map(q => html`<td key=${q.id}></td>`), html`<td key=${'t' + ex.id} class="t">${f(mean(graded.map(x => x.perEx[ex.id].total)))}</td>`])}${anyAdj ? html`<td></td>` : null}<td class="t">${f(avg)}</td></tr></tfoot>
     </table></div>`;
 }
